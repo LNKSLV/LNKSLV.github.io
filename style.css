@@ -1,0 +1,46 @@
+/* 공용 스타일: 모바일 우선, 넓은 화면에서 입력칸 2열 */
+:root { --fg: #1a1a1a; --muted: #555; --line: #ddd; --soft: #f4f6fa; --accent: #0b57d0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--fg); background: #fff; line-height: 1.7; word-break: keep-all; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid #c2410c; outline-offset: 2px; }
+
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 1rem; top: 1rem; background: #fff; padding: .5rem 1rem; z-index: 1; }
+
+.site-header, main, .site-footer { max-width: 44rem; margin: 0 auto; padding: 1rem; }
+.site-header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.logo { font-weight: 700; color: var(--fg); text-decoration: none; }
+nav a { display: inline-block; padding: .5rem .25rem; }
+nav a[aria-current="page"] { font-weight: 700; }
+
+h1 { font-size: 1.5rem; line-height: 1.3; }
+h2 { font-size: 1.2rem; margin-top: 2.5rem; }
+h3 { font-size: 1.05rem; margin-top: 1.75rem; }
+
+form { display: grid; gap: 1rem; padding: 1rem; background: var(--soft); border-radius: .5rem; }
+label, legend { display: block; font-weight: 600; margin-bottom: .25rem; }
+input[type="number"], input[type="text"] { width: 100%; font-size: 1rem; padding: .6rem; border: 1px solid #767676; border-radius: .375rem; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset label { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; margin-right: 1rem; font-weight: 400; }
+button { font-size: 1rem; font-weight: 700; padding: .8rem; border: 0; border-radius: .375rem; background: var(--accent); color: #fff; cursor: pointer; }
+
+.summary { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1rem; margin: 1rem 0; }
+.summary dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.table-wrap { max-height: 28rem; overflow: auto; border: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+caption { text-align: left; padding: .5rem; font-weight: 600; }
+th, td { padding: .4rem .6rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th { position: sticky; top: 0; background: var(--soft); }
+
+.note { color: var(--muted); font-size: .9rem; }
+.cards { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.cards li { border: 1px solid var(--line); border-radius: .5rem; padding: 1rem; }
+.cards h3 { margin-top: 0; }
+.site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; margin-top: 3rem; }
+
+@media (min-width: 40rem) {
+  form { grid-template-columns: 1fr 1fr; }
+  form fieldset, form button { grid-column: 1 / -1; }
+  .cards { grid-template-columns: 1fr 1fr; }
+}

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>예금·적금 이자 계산기 (단리·월복리, 세후 수령액) | 생활 금융 계산기</title>
+<meta name="description" content="예금과 적금의 세전 이자, 세금(일반과세 15.4%·세금우대 9.5%·5.9%·1.4%·비과세), 세후 수령액을 단리·월복리로 계산합니다.">
+<link rel="canonical" href="https://lnkslv.github.io/savings.html">
+<link rel="stylesheet" href="style.css">
+<!--
+  세율 확인 (2026-12-10 웹 검색, 국가법령정보센터 원문 대조):
+  - 일반과세 15.4% = 이자소득 원천징수세율 14% + 개인지방소득세(소득세의 10%) 1.4%
+      소득세법 제129조 제1항 제1호 라목 "그 밖의 이자소득에 대해서는 100분의 14"
+        https://www.law.go.kr/법령/소득세법/제129조
+      지방세법 제103조의13 제1항 "원천징수하는 소득세의 100분의 10"
+        https://www.law.go.kr/법령/지방세법/제103조의13
+  - 세금우대 9.5% = 소득세 9% 분리과세 + 농어촌특별세 0.5% (상호금융 조합 예탁금 저율과세, 조세특례제한법 제89조의3)
+        MG새마을금고 SK hynix 예금절세가이드 https://www.skhybank.com/deposit/depositSavingGuide.do
+        한국경제 2025-12-21 "비과세 혜택 끝난다…상호금융 예·적금 절세 막차 탈까" https://www.hankyung.com/article/2025122168231
+  - 상호금융 예탁금 소득세율 (2026-12-10 법령 개정문 원문 확인, 법률 제21223호 2025.12.23. 개정, 2026.1.1. 시행, 조세특례제한법 제89조의3 ①·②, 가입 연도 기준):
+      직전 연도 총급여 7천만 원(종합소득 6천만 원) 이하: 2026~2028년 가입분 비과세, 2029년 가입분 5%, 2030년 이후 가입분 9%
+      그 밖의 사람: 2026년 가입분 5%, 2027년 이후 가입분 9%. 1명당 예탁금 3천만 원 한도
+        https://www.law.go.kr/LSW/lsRvsDocInfoR.do?lsiSeq=280409
+  - 농어촌특별세 = 감면받은 소득세(14% − 적용 세율)의 10% → 합계 9.5%·5.9%·1.4%.
+      9.5%·1.4%는 위 2차 출처와 일치, 5.9%는 같은 계산으로 도출 (농어촌특별세법 원문은 대조하지 않음)
+  - 10원 미만 끝수 버림: 국고금 관리법 제47조 제1항
+-->
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+<header class="site-header">
+  <a class="logo" href="index.html">생활 금융 계산기</a>
+  <nav aria-label="주요 메뉴">
+    <a href="loan.html">대출 이자</a>
+    <a href="savings.html" aria-current="page">예금·적금</a>
+  </nav>
+</header>
+
+<main id="main">
+  <h1>예금·적금 이자 계산기</h1>
+  <p>목돈을 맡기는 예금과 매달 넣는 적금의 이자를 계산하고, 세금을 뗀 뒤 실제로 받는 금액을 보여 줍니다.</p>
+
+  <form id="savings-form">
+    <fieldset>
+      <legend>상품 종류</legend>
+      <label><input type="radio" name="kind" value="deposit" checked> 예금 (목돈 거치)</label>
+      <label><input type="radio" name="kind" value="installment"> 적금 (매월 납입)</label>
+    </fieldset>
+    <div>
+      <label for="amount" id="amount-label">예치 금액 (원)</label>
+      <input id="amount" name="amount" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,2}(,[0-9]{3}){0,3}" title="1원 이상의 금액을 숫자로 입력하세요" value="10,000,000" required>
+    </div>
+    <div>
+      <label for="rate">연이율 (%)</label>
+      <input id="rate" name="rate" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="3" required>
+    </div>
+    <div>
+      <label for="months">기간 (개월)</label>
+      <input id="months" name="months" type="number" inputmode="numeric" min="1" max="600" step="1" value="12" required>
+    </div>
+    <fieldset>
+      <legend>이자 계산 방식</legend>
+      <label><input type="radio" name="compound" value="simple" checked> 단리</label>
+      <label><input type="radio" name="compound" value="monthly"> 월복리</label>
+    </fieldset>
+    <fieldset>
+      <legend>과세 방식</legend>
+      <label><input type="radio" name="tax" value="normal" checked> 일반과세 15.4%</label>
+      <label><input type="radio" name="tax" value="preferential"> 세금우대 9.5%</label>
+      <label><input type="radio" name="tax" value="preferential-5"> 세금우대 5.9%</label>
+      <label><input type="radio" name="tax" value="preferential-0"> 세금우대 1.4%</label>
+      <label><input type="radio" name="tax" value="none"> 비과세</label>
+    </fieldset>
+    <button type="submit">계산하기</button>
+  </form>
+
+  <section aria-labelledby="result-title">
+    <h2 id="result-title">계산 결과</h2>
+    <dl class="summary" aria-live="polite">
+      <dt>원금 합계</dt><dd id="principal">-</dd>
+      <dt>세전 이자</dt><dd id="interest">-</dd>
+      <dt>세금</dt><dd id="tax">-</dd>
+      <dt>세후 수령액</dt><dd id="net">-</dd>
+    </dl>
+    <p class="note">월이율은 연이율 ÷ 12로 계산하고 적금은 매달 같은 날 납입한다고 가정합니다. 이자는 원 단위에서 반올림하고, 세금은 세목별로 10원 미만을 버립니다. 실제 상품은 우대금리, 날짜 수에 따른 이자 계산, 중도해지 등으로 결과가 달라질 수 있습니다.</p>
+  </section>
+
+  <h2>예금·적금 이자 알아보기</h2>
+
+  <h3>예금과 적금의 차이</h3>
+  <p>예금(정기예금)은 목돈을 한 번에 맡기고 정해진 기간이 지나면 원금과 이자를 받는 상품이고, 적금은 매달 일정 금액을 나눠 넣는 상품입니다. 같은 연 3%라도 적금 이자가 생각보다 적게 느껴지는 이유는 납입 시점이 다르기 때문입니다. 첫 달에 넣은 돈은 12개월 내내 이자가 붙지만 마지막 달에 넣은 돈은 한 달 치 이자만 붙습니다. 월 10만 원씩 12개월, 연 3% 단리 적금의 세전 이자는 19,500원으로, 같은 120만 원을 처음부터 1년 예금에 넣었을 때의 이자 36,000원의 절반 남짓입니다. 그래서 적금 금리를 예금 금리와 그대로 비교하면 실제 이자를 과대평가하게 됩니다. 이미 목돈이 있다면 예금이, 매달 꾸준히 모으는 습관을 만들고 싶다면 적금이 맞습니다.</p>
+
+  <h3>단리와 월복리</h3>
+  <p>단리는 원금에만 이자가 붙는 방식이고, 복리는 이미 붙은 이자에도 다시 이자가 붙는 방식입니다. 월복리는 이 계산을 매달 하므로 기간이 길수록 단리와의 차이가 커집니다. 예를 들어 1,000만 원을 연 4%로 3년 맡기면 단리 이자는 120만 원, 월복리 이자는 약 127만 원입니다. 1년 이하의 짧은 기간에서는 차이가 크지 않지만, 3년·5년처럼 길어지면 무시하기 어려운 금액이 됩니다. 은행 정기예금과 적금은 단리로 계산하는 상품이 많으니, 상품 설명서의 이자 계산 방식 항목에서 단리인지 복리인지 확인한 뒤 계산기에서 같은 방식을 고르세요. 금리가 같다면 복리가 유리하지만 단리 상품의 금리가 조금만 높아도 결과가 뒤집힐 수 있으므로, 두 상품을 각각 넣어 숫자로 비교하는 것이 가장 정확합니다.</p>
+
+  <h3>이자에 붙는 세금</h3>
+  <p>예금·적금 이자에는 기본적으로 15.4%의 세금이 붙습니다. 이자소득세 14%와 그 10%인 지방소득세 1.4%를 더한 값으로, 은행이 이자를 줄 때 미리 떼고 나머지를 지급합니다(원천징수). 세금우대는 농협·수협·신협·새마을금고 같은 상호금융 조합 예탁금(1인당 3천만 원 한도)에 붙는 낮은 세율로, 소득세에 농어촌특별세(감면받은 소득세의 10%)를 더해 9.5%(소득세 9%), 5.9%(소득세 5%), 1.4%(소득세 면제) 가운데 하나가 적용됩니다. 2026년부터 시행된 개정 조세특례제한법에 따르면 직전 연도 총급여 7천만 원(또는 종합소득 6천만 원) 이하인 사람은 2028년까지 가입한 예탁금이 1.4%, 2029년 가입분이 5.9%, 2030년 이후 가입분이 9.5%입니다. 그 밖의 사람은 2026년 가입분이 5.9%, 2027년 이후 가입분이 9.5%입니다. 세율은 이자를 받는 해가 아니라 가입한 해를 기준으로 정해지고 조합원 자격 같은 조건도 있으니, 가입 전에 해당 금융기관에 적용 세율을 꼭 확인하세요. 비과세는 세금을 떼지 않는 경우로, 만 65세 이상 기초연금 수급자나 등록 장애인 등이 가입할 수 있는 비과세종합저축(전 금융기관 합산 5천만 원 한도)이 대표적입니다.</p>
+</main>
+
+<footer class="site-footer">
+  <p>계산 결과는 참고용이며, 실제 금액은 금융기관의 계산 방식에 따라 다를 수 있습니다.</p>
+  <nav aria-label="사이트 정보">
+    <a href="about.html">사이트 소개</a>
+    <a href="privacy.html">개인정보처리방침</a>
+    <a href="contact.html">문의</a>
+  </nav>
+</footer>
+
+<script src="calc.js"></script>
+<script>
+  const form = document.getElementById('savings-form');
+  const won = (n) => n.toLocaleString('ko-KR') + '원';
+
+  function render() {
+    const f = form.elements;
+    const kind = f.kind.value;
+    const amount = Number(f.amount.value.replace(/\D/g, ''));
+    const months = Number(f.months.value);
+    const principal = kind === 'deposit' ? amount : amount * months;
+    const interest = savingsInterest(kind, amount, Number(f.rate.value), months, f.compound.value === 'monthly');
+    const tax = interestTax(interest, f.tax.value);
+    document.getElementById('principal').textContent = won(principal);
+    document.getElementById('interest').textContent = won(interest);
+    document.getElementById('tax').textContent = won(tax);
+    document.getElementById('net').textContent = won(principal + interest - tax);
+  }
+
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'kind') {
+      document.getElementById('amount-label').textContent = e.target.value === 'deposit' ? '예치 금액 (원)' : '월 납입액 (원)';
+    }
+  });
+  form.elements.amount.addEventListener('input', (e) => { // 입력하는 동안 천 단위 쉼표를 붙인다
+    const r = formatMoneyInput(e.target.value, e.target.selectionStart);
+    e.target.value = r.value;
+    e.target.setSelectionRange(r.caret, r.caret);
+  });
+  form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+  render(); // 기본값으로 예시 결과를 먼저 보여 준다
+</script>
+</body>
+</html>
