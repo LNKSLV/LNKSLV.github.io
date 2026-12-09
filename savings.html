@@ -33,6 +33,7 @@
   <nav aria-label="주요 메뉴">
     <a href="loan.html">대출 이자</a>
     <a href="savings.html" aria-current="page">예금·적금</a>
+    <a href="index.html#list">전체 계산기</a>
   </nav>
 </header>
 
@@ -48,7 +49,7 @@
     </fieldset>
     <div>
       <label for="amount" id="amount-label">예치 금액 (원)</label>
-      <input id="amount" name="amount" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,2}(,[0-9]{3}){0,3}" title="1원 이상의 금액을 숫자로 입력하세요" value="10,000,000" required>
+      <input id="amount" name="amount" class="money" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,2}(,[0-9]{3}){0,3}" title="1원 이상의 금액을 숫자로 입력하세요" value="10,000,000" required>
     </div>
     <div>
       <label for="rate">연이율 (%)</label>
@@ -107,14 +108,14 @@
 </footer>
 
 <script src="calc.js"></script>
+<script src="ui.js"></script>
 <script>
   const form = document.getElementById('savings-form');
-  const won = (n) => n.toLocaleString('ko-KR') + '원';
 
   function render() {
     const f = form.elements;
     const kind = f.kind.value;
-    const amount = Number(f.amount.value.replace(/\D/g, ''));
+    const amount = moneyValue(f.amount);
     const months = Number(f.months.value);
     const principal = kind === 'deposit' ? amount : amount * months;
     const interest = savingsInterest(kind, amount, Number(f.rate.value), months, f.compound.value === 'monthly');
@@ -129,11 +130,6 @@
     if (e.target.name === 'kind') {
       document.getElementById('amount-label').textContent = e.target.value === 'deposit' ? '예치 금액 (원)' : '월 납입액 (원)';
     }
-  });
-  form.elements.amount.addEventListener('input', (e) => { // 입력하는 동안 천 단위 쉼표를 붙인다
-    const r = formatMoneyInput(e.target.value, e.target.selectionStart);
-    e.target.value = r.value;
-    e.target.setSelectionRange(r.caret, r.caret);
   });
   form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
   render(); // 기본값으로 예시 결과를 먼저 보여 준다

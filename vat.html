@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부가세 계산기 (공급가액·부가가치세·합계) | 생활 금융 계산기</title>
+<meta name="description" content="공급가액이나 부가세 포함 합계 금액을 넣으면 부가가치세 10%와 공급가액, 합계를 바로 나눠 계산합니다.">
+<link rel="canonical" href="https://lnkslv.github.io/vat.html">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+<header class="site-header">
+  <a class="logo" href="index.html">생활 금융 계산기</a>
+  <nav aria-label="주요 메뉴">
+    <a href="loan.html">대출 이자</a>
+    <a href="savings.html">예금·적금</a>
+    <a href="index.html#list">전체 계산기</a>
+  </nav>
+</header>
+
+<main id="main">
+  <h1>부가세 계산기</h1>
+  <p>공급가액에 부가가치세 10%를 더한 합계를 구하거나, 부가세가 포함된 합계 금액을 공급가액과 부가세로 나눕니다.</p>
+
+  <form id="vat-form">
+    <fieldset>
+      <legend>입력할 금액</legend>
+      <label><input type="radio" name="mode" value="supply" checked> 공급가액 (부가세 별도)</label>
+      <label><input type="radio" name="mode" value="total"> 합계 금액 (부가세 포함)</label>
+    </fieldset>
+    <div>
+      <label for="amount" id="amount-label">공급가액 (원)</label>
+      <input id="amount" name="amount" class="money" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,2}(,[0-9]{3}){0,3}" title="1원 이상의 금액을 숫자로 입력하세요" value="1,000,000" required>
+    </div>
+    <button type="submit">계산하기</button>
+  </form>
+
+  <section aria-labelledby="result-title">
+    <h2 id="result-title">계산 결과</h2>
+    <dl class="summary" aria-live="polite">
+      <dt>공급가액</dt><dd id="supply">-</dd>
+      <dt>부가세 (10%)</dt><dd id="tax">-</dd>
+      <dt>합계</dt><dd id="total">-</dd>
+    </dl>
+    <p class="note">부가세는 공급가액의 10%에서 원 미만을 버립니다. 합계 금액을 나눌 때는 공급가액을 원 단위로 올려, 그 공급가액으로 다시 계산해도 같은 부가세가 나오게 맞춥니다. 끝수 처리는 업체나 프로그램에 따라 1원 정도 다를 수 있습니다.</p>
+  </section>
+
+  <h2>부가가치세 알아보기</h2>
+
+  <h3>부가가치세 10%</h3>
+  <p>부가가치세는 물건이나 서비스를 사고팔 때 붙는 세금으로, 세율은 10%입니다. 사업자가 손님에게 받아서 나라에 대신 내는 세금이라, 견적서나 세금계산서에는 물건값인 공급가액과 부가세를 따로 적습니다. 공급가액이 100만 원이면 부가세는 10만 원이고 손님이 내는 합계는 110만 원입니다. 견적서에 'VAT 별도'라고 적혀 있으면 적힌 금액에 10%를 더 내야 하고, 'VAT 포함'이라면 적힌 금액 안에 부가세가 들어 있습니다.</p>
+
+  <h3>합계 금액에서 부가세 나누기</h3>
+  <p>부가세가 포함된 금액에서 공급가액을 구할 때는 합계를 1.1로 나눕니다. 합계가 11,000원이면 공급가액 10,000원, 부가세 1,000원입니다. 합계의 10%를 부가세로 보면 안 된다는 점에 주의하세요. 11,000원의 10%인 1,100원을 부가세로 잡으면 공급가액이 9,900원이 되어 실제와 맞지 않습니다. 부가세는 합계의 11분의 1입니다.</p>
+
+  <h3>간이과세자와 면세</h3>
+  <p>이 계산기는 일반과세자가 세금계산서를 발행할 때처럼 공급가액의 10%를 부가세로 계산합니다. 연 매출이 적은 간이과세자는 업종별 부가가치율을 곱해 세금을 계산하므로 실제로 내는 세금이 다릅니다. 또 쌀·채소 같은 가공하지 않은 식료품, 병원 진료, 교육 서비스처럼 부가세가 면제되는 거래도 있습니다. 부가세 신고는 국세청 홈택스에서 할 수 있으며, 자세한 기준은 국세청 안내를 확인하세요.</p>
+</main>
+
+<footer class="site-footer">
+  <p>계산 결과는 참고용이며, 실제 금액은 금융기관의 계산 방식에 따라 다를 수 있습니다.</p>
+  <nav aria-label="사이트 정보">
+    <a href="about.html">사이트 소개</a>
+    <a href="privacy.html">개인정보처리방침</a>
+    <a href="contact.html">문의</a>
+  </nav>
+</footer>
+
+<script src="calc.js"></script>
+<script src="ui.js"></script>
+<script>
+  const form = document.getElementById('vat-form');
+
+  function render() {
+    const f = form.elements;
+    const r = vat(f.mode.value, moneyValue(f.amount));
+    document.getElementById('supply').textContent = won(r.supply);
+    document.getElementById('tax').textContent = won(r.tax);
+    document.getElementById('total').textContent = won(r.total);
+  }
+
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'mode') {
+      document.getElementById('amount-label').textContent = e.target.value === 'supply' ? '공급가액 (원)' : '합계 금액 (원)';
+    }
+  });
+  form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+  render(); // 기본값으로 예시 결과를 먼저 보여 준다
+</script>
+</body>
+</html>

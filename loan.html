@@ -15,6 +15,7 @@
   <nav aria-label="주요 메뉴">
     <a href="loan.html" aria-current="page">대출 이자</a>
     <a href="savings.html">예금·적금</a>
+    <a href="index.html#list">전체 계산기</a>
   </nav>
 </header>
 
@@ -25,7 +26,7 @@
   <form id="loan-form">
     <div>
       <label for="principal">대출 원금 (원)</label>
-      <input id="principal" name="principal" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,2}(,[0-9]{3}){0,3}" title="1원 이상의 금액을 숫자로 입력하세요" value="50,000,000" required>
+      <input id="principal" name="principal" class="money" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,2}(,[0-9]{3}){0,3}" title="1원 이상의 금액을 숫자로 입력하세요" value="50,000,000" required>
     </div>
     <div>
       <label for="rate">연이율 (%)</label>
@@ -85,14 +86,14 @@
 </footer>
 
 <script src="calc.js"></script>
+<script src="ui.js"></script>
 <script>
   const form = document.getElementById('loan-form');
-  const won = (n) => n.toLocaleString('ko-KR') + '원';
 
   function render() {
     const f = form.elements;
     const method = f.method.value;
-    const s = loanSchedule(Number(f.principal.value.replace(/\D/g, '')),Number(f.rate.value), Number(f.months.value), method);
+    const s = loanSchedule(moneyValue(f.principal), Number(f.rate.value), Number(f.months.value), method);
     const first = s.rows[0].payment;
     const last = s.rows[s.rows.length - 1].payment;
     document.getElementById('monthly').textContent =
@@ -104,11 +105,6 @@
       '</td><td>' + won(r.interest) + '</td><td>' + won(r.balance) + '</td></tr>').join('');
   }
 
-  form.elements.principal.addEventListener('input', (e) => { // 입력하는 동안 천 단위 쉼표를 붙인다
-    const r = formatMoneyInput(e.target.value, e.target.selectionStart);
-    e.target.value = r.value;
-    e.target.setSelectionRange(r.caret, r.caret);
-  });
   form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
   render(); // 기본값으로 예시 결과를 먼저 보여 준다
 </script>

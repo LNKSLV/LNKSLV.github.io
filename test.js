@@ -1,6 +1,9 @@
 // calc.js 계산 검증. 실행: node test.js
 const assert = require('assert');
-const { loanSchedule, savingsInterest, interestTax, formatMoneyInput } = require('./calc.js');
+const {
+  loanSchedule, savingsInterest, interestTax, formatMoneyInput,
+  compoundGrowth, prepaymentFee, rentCapRate, rentConversion, severancePay, vat,
+} = require('./calc.js');
 
 // 원리금균등: 100만 원, 연 12%, 12개월 → 1,000,000 × 0.01 ÷ (1 − 1.01^−12) = 88,848.79 → 88,849원
 let s = loanSchedule(1000000, 12, 12, 'equal-payment');
@@ -72,5 +75,48 @@ assert.deepStrictEqual(formatMoneyInput('1,34,567', 2), { value: '134,567', care
 // 숫자가 아닌 글자는 버린다
 assert.deepStrictEqual(formatMoneyInput('5천만', 3), { value: '5', caret: 1 });
 assert.deepStrictEqual(formatMoneyInput('', 0), { value: '', caret: 0 });
+
+// 복리: 1,000만 원, 연 7%, 10년, 적립 없음 → 10,000,000 × 1.07^10 = 19,671,513.57 → 19,671,514원 (연복리와 같음)
+let g = compoundGrowth(10000000, 0, 7, 10);
+assert.strictEqual(g.length, 10);
+assert.deepStrictEqual(g[9], { year: 10, paid: 10000000, value: 19671514 });
+// 월 10만 원 월초 적립, 연 12%, 1년 → 월 수익률 i = 1.12^(1/12) − 1, 100,000 × (1.12 − 1) ÷ i × (1 + i) = 1,276,649.79 → 1,276,650원
+assert.deepStrictEqual(compoundGrowth(0, 100000, 12, 1)[0], { year: 1, paid: 1200000, value: 1276650 });
+// 수익률 0%면 평가액 = 원금
+assert.deepStrictEqual(compoundGrowth(500000, 100000, 0, 2)[1], { year: 2, paid: 2900000, value: 2900000 });
+
+// 중도상환수수료: 1,000만 원, 0.56%, 30년 대출을 1년 만에 상환 → 부과기간 36개월 중 24개월 남음 → 10,000,000 × 0.0056 × 24/36 = 37,333원
+assert.strictEqual(prepaymentFee(10000000, 0.56, 360, 12), 37333);
+// 대출기간이 3년보다 짧으면 대출기간 기준: 2년 대출, 6개월 경과 → 1% × 18/24 = 75,000원
+assert.strictEqual(prepaymentFee(10000000, 1, 24, 6), 75000);
+// 3년이 지나면 0원
+assert.strictEqual(prepaymentFee(10000000, 1, 360, 36), 0);
+assert.strictEqual(prepaymentFee(10000000, 1, 360, 40), 0);
+
+// 전월세 전환 상한: 기준금리 3.25% → 5.25%, 기준금리가 높아도 10%를 넘지 않음
+assert.strictEqual(rentCapRate(3.25), 5.25);
+assert.strictEqual(rentCapRate(9), 10);
+// 보증금 1억 원을 5.25%로 월세 전환 → 100,000,000 × 0.0525 ÷ 12 = 437,500원, 거꾸로도 1억 원
+assert.strictEqual(rentConversion('to-rent', 100000000, 5.25), 437500);
+assert.strictEqual(rentConversion('to-deposit', 437500, 5.25), 100000000);
+
+// 퇴직금: 2020-01-01 입사, 2025-01-01 퇴직(재직 1,827일), 3개월(2024-10-01~12-31, 92일) 임금 900만 원
+// 1일 평균임금 9,000,000 ÷ 92 = 97,826.09원, 퇴직금 = 97,826.09 × 30 × 1,827 ÷ 365 = 14,689,994원
+let sv = severancePay('2020-01-01', '2025-01-01', 9000000, 0, 0);
+assert.strictEqual(sv.serviceDays, 1827);
+assert.strictEqual(sv.periodDays, 92);
+assert.strictEqual(sv.pay, 14689994);
+// 상여금·연차수당은 3/12만 더한다: 상여금 400만 + 연차수당 40만 → 110만 원 추가 → (9,000,000 + 1,100,000) ÷ 92
+assert.strictEqual(severancePay('2020-01-01', '2025-01-01', 9000000, 4000000, 400000).dailyWage, 10100000 / 92);
+// 5월 31일 퇴직이면 3개월 전은 2월 28일(2월에 31일이 없음) → 2/28~5/30, 92일
+assert.strictEqual(severancePay('2024-03-02', '2025-05-31', 9000000, 0, 0).periodDays, 92);
+// 재직 1년 미만(364일)이면 0원
+assert.strictEqual(severancePay('2025-01-01', '2025-12-31', 9000000, 0, 0).pay, 0);
+
+// 부가세: 공급가액 100만 원 → 부가세 10만 원, 합계 110만 원
+assert.deepStrictEqual(vat('supply', 1000000), { supply: 1000000, tax: 100000, total: 1100000 });
+// 합계 10,000원 → 공급가액 9,091원(9,090.9 올림), 부가세 909원. 공급가액 9,091원으로 다시 계산해도 부가세 909원
+assert.deepStrictEqual(vat('total', 10000), { supply: 9091, tax: 909, total: 10000 });
+assert.deepStrictEqual(vat('supply', 9091), { supply: 9091, tax: 909, total: 10000 });
 
 console.log('모든 테스트 통과');

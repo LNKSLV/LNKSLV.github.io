@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>중도상환수수료 계산기 | 생활 금융 계산기</title>
+<meta name="description" content="대출을 만기 전에 갚을 때 내는 중도상환수수료를 상환금액, 수수료율, 대출기간, 경과기간으로 바로 계산합니다.">
+<link rel="canonical" href="https://lnkslv.github.io/prepayment.html">
+<link rel="stylesheet" href="style.css">
+<!--
+  확인 (2026-12-10 웹 검색, 2차 출처):
+  - 2025-01-13부터 실비용 내에서만 중도상환수수료 부과, 5대 시중은행 주담대 평균 고정 1.4%→0.65%, 변동 1.2%→0.65%
+      금융위원회 https://www.fsc.go.kr/edu/news/83839
+  - 대출일부터 3년 이내 상환 시에만 부과, 계산식 상환금액 × 수수료율 × 잔여기간 ÷ 3년(대출기간이 더 짧으면 대출기간)
+      https://wikidocs.net/blog/@Insight_Lab/22099/
+-->
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+<header class="site-header">
+  <a class="logo" href="index.html">생활 금융 계산기</a>
+  <nav aria-label="주요 메뉴">
+    <a href="loan.html">대출 이자</a>
+    <a href="savings.html">예금·적금</a>
+    <a href="index.html#list">전체 계산기</a>
+  </nav>
+</header>
+
+<main id="main">
+  <h1>중도상환수수료 계산기</h1>
+  <p>대출을 만기 전에 미리 갚을 때 은행에 내는 중도상환수수료를 계산합니다. 대출 계약서나 은행 앱에서 수수료율을 확인해 넣으세요.</p>
+
+  <form id="prepay-form">
+    <div>
+      <label for="amount">미리 갚을 금액 (원)</label>
+      <input id="amount" name="amount" class="money" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,2}(,[0-9]{3}){0,3}" title="1원 이상의 금액을 숫자로 입력하세요" value="50,000,000" required>
+    </div>
+    <div>
+      <label for="rate">중도상환수수료율 (%)</label>
+      <input id="rate" name="rate" type="number" inputmode="decimal" min="0" max="10" step="0.01" value="0.65" required>
+    </div>
+    <div>
+      <label for="loan-months">대출 기간 (개월)</label>
+      <input id="loan-months" name="loanMonths" type="number" inputmode="numeric" min="1" max="600" step="1" value="360" required>
+    </div>
+    <div>
+      <label for="elapsed">대출받은 뒤 지난 기간 (개월)</label>
+      <input id="elapsed" name="elapsed" type="number" inputmode="numeric" min="0" max="600" step="1" value="12" required>
+    </div>
+    <button type="submit">계산하기</button>
+  </form>
+
+  <section aria-labelledby="result-title">
+    <h2 id="result-title">계산 결과</h2>
+    <dl class="summary" aria-live="polite">
+      <dt>중도상환수수료</dt><dd id="fee">-</dd>
+      <dt>수수료 부과기간</dt><dd id="period">-</dd>
+      <dt>남은 부과기간</dt><dd id="remaining">-</dd>
+    </dl>
+    <p class="note">수수료는 대출기간과 3년 중 짧은 기간 동안만 붙는다고 보고 개월 수로 계산합니다. 실제 은행은 날짜 수로 계산하고, 상품에 따라 일부 상환 면제 한도가 있을 수 있으니 최종 금액은 대출받은 금융기관에서 확인하세요.</p>
+  </section>
+
+  <h2>중도상환수수료 알아보기</h2>
+
+  <h3>중도상환수수료란</h3>
+  <p>중도상환수수료는 대출을 약속한 만기보다 일찍 갚을 때 금융기관이 받는 수수료입니다. 금융기관은 대출 기간에 맞춰 자금을 조달하고 운용하는데, 돈이 일찍 돌아오면 그 계획이 틀어지고 대출을 내줄 때 쓴 행정 비용도 회수하지 못하기 때문입니다. 금융소비자보호법에 따라 원칙적으로 대출일부터 3년이 지나면 중도상환수수료를 받을 수 없으므로, 3년이 지난 대출은 수수료 없이 갚을 수 있습니다.</p>
+
+  <h3>계산 방법</h3>
+  <p>중도상환수수료는 보통 '미리 갚는 금액 × 수수료율 × 남은 기간 ÷ 부과기간'으로 계산합니다. 부과기간은 3년이며, 대출기간이 3년보다 짧으면 대출기간을 씁니다. 시간이 지날수록 남은 기간이 줄어들어 수수료도 줄어듭니다. 예를 들어 30년 만기 대출 1,000만 원을 수수료율 0.56%로 받아 1년 만에 갚으면, 3년 중 2년이 남았으므로 10,000,000 × 0.56% × 2 ÷ 3 = 약 37,333원입니다. 같은 금액을 2년 반 뒤에 갚으면 남은 기간이 6개월뿐이라 약 9,333원으로 줄어듭니다.</p>
+
+  <h3>2025년 수수료 개편</h3>
+  <p>금융위원회는 2025년 1월 13일부터 중도상환수수료를 자금 운용 차질에 따른 기회비용과 행정·모집 비용 같은 실제 비용 범위 안에서만 받도록 제도를 바꿨습니다. 금융위원회 발표에 따르면 5대 시중은행의 주택담보대출 수수료율은 고정금리 평균 1.4%에서 0.65% 안팎으로, 변동금리 평균 1.2%에서 0.65% 안팎으로 낮아졌습니다. 개편은 그 이후 새로 맺거나 갱신한 대출 계약부터 적용되므로, 이전에 받은 대출은 계약서에 적힌 수수료율을 확인해야 합니다. 금융사별 수수료율은 은행연합회 등 각 금융협회 홈페이지에 공시됩니다.</p>
+
+  <h3>미리 갚을지 판단할 때</h3>
+  <p>중도상환수수료보다 앞으로 아낄 이자가 크면 미리 갚는 것이 유리합니다. 남은 이자는 <a href="loan.html">대출 이자 계산기</a>로 상환 전후를 비교해 확인할 수 있습니다. 은행에 따라 1년에 원금의 일정 비율까지는 수수료 없이 일부 상환을 허용하기도 하니, 큰 금액을 한 번에 갚기 전에 면제 한도가 있는지 먼저 물어보세요.</p>
+</main>
+
+<footer class="site-footer">
+  <p>계산 결과는 참고용이며, 실제 금액은 금융기관의 계산 방식에 따라 다를 수 있습니다.</p>
+  <nav aria-label="사이트 정보">
+    <a href="about.html">사이트 소개</a>
+    <a href="privacy.html">개인정보처리방침</a>
+    <a href="contact.html">문의</a>
+  </nav>
+</footer>
+
+<script src="calc.js"></script>
+<script src="ui.js"></script>
+<script>
+  const form = document.getElementById('prepay-form');
+
+  function render() {
+    const f = form.elements;
+    const loanMonths = Number(f.loanMonths.value);
+    const elapsed = Number(f.elapsed.value);
+    const period = Math.min(loanMonths, 36);
+    document.getElementById('fee').textContent = won(prepaymentFee(moneyValue(f.amount), Number(f.rate.value), loanMonths, elapsed));
+    document.getElementById('period').textContent = period + '개월';
+    document.getElementById('remaining').textContent = Math.max(period - elapsed, 0) + '개월';
+  }
+
+  form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+  render(); // 기본값으로 예시 결과를 먼저 보여 준다
+</script>
+</body>
+</html>

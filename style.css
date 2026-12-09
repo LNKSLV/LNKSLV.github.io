@@ -20,7 +20,7 @@ h3 { font-size: 1.05rem; margin-top: 1.75rem; }
 
 form { display: grid; gap: 1rem; padding: 1rem; background: var(--soft); border-radius: .5rem; }
 label, legend { display: block; font-weight: 600; margin-bottom: .25rem; }
-input[type="number"], input[type="text"] { width: 100%; font-size: 1rem; padding: .6rem; border: 1px solid #767676; border-radius: .375rem; }
+input[type="number"], input[type="text"], input[type="date"] { width: 100%; font-size: 1rem; padding: .6rem; border: 1px solid #767676; border-radius: .375rem; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 fieldset label { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; margin-right: 1rem; font-weight: 400; }
 button { font-size: 1rem; font-weight: 700; padding: .8rem; border: 0; border-radius: .375rem; background: var(--accent); color: #fff; cursor: pointer; }

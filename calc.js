@@ -56,4 +56,65 @@ function formatMoneyInput(text, caret) {
   return { value, caret: pos };
 }
 
-if (typeof module !== 'undefined') module.exports = { loanSchedule, savingsInterest, interestTax, formatMoneyInput };
+// 복리 투자: 처음 원금에 매월 초 적립. 연 수익률 r을 같은 효과의 월 수익률 (1 + r)^(1/12) − 1로 바꿔 매달 불린다.
+// 적립이 없으면 연복리와 정확히 같다. 결과는 연도별 { year, paid(누적 원금), value(평가액, 원 단위 반올림) }
+function compoundGrowth(initial, monthly, annualRatePct, years) {
+  const i = Math.pow(1 + annualRatePct / 100, 1 / 12) - 1;
+  const rows = [];
+  let value = initial;
+  for (let m = 1; m <= years * 12; m++) {
+    value = (value + monthly) * (1 + i);
+    if (m % 12 === 0) rows.push({ year: m / 12, paid: initial + monthly * m, value: Math.round(value) });
+  }
+  return rows;
+}
+
+// 중도상환수수료 = 상환금액 × 수수료율 × 남은 부과기간 ÷ 부과기간 (원 단위 반올림).
+// 부과기간은 대출기간과 3년(36개월) 중 짧은 쪽이고, 그 기간이 지나면 0원이다. 실제로는 은행이 날짜 수로 계산한다.
+function prepaymentFee(amount, feeRatePct, loanMonths, elapsedMonths) {
+  const period = Math.min(loanMonths, 36);
+  const remaining = Math.max(period - elapsedMonths, 0);
+  return Math.round(amount * feeRatePct / 100 * remaining / period);
+}
+
+// 주택 전월세 전환 법정 상한(주택임대차보호법 제7조의2, 시행령 제9조): 연 10%와 기준금리 + 연 2% 중 낮은 쪽
+function rentCapRate(baseRatePct) {
+  return Math.min(10, Math.round((baseRatePct + 2) * 100) / 100);
+}
+
+// 전월세 전환. 'to-rent': 보증금(amount) → 월세 = 금액 × 전환율 ÷ 12. 'to-deposit': 월세(amount) → 보증금 = 월세 × 12 ÷ 전환율
+function rentConversion(direction, amount, ratePct) {
+  return Math.round(direction === 'to-rent' ? amount * ratePct / 100 / 12 : amount * 12 / (ratePct / 100));
+}
+
+// 퇴직금(근로자퇴직급여 보장법 제8조). 날짜는 'YYYY-MM-DD', 퇴직일은 마지막 근무일의 다음 날.
+// 1일 평균임금 = (퇴직 전 3개월 임금 + 연간 상여금 × 3/12 + 연차수당 × 3/12) ÷ 그 3개월의 총일수
+// 퇴직금 = 1일 평균임금 × 30 × 재직일수 ÷ 365 (원 단위 반올림). 재직 1년 미만이면 0원.
+function severancePay(startDate, endDate, wages3m, annualBonus, annualLeavePay) {
+  const ymd = (s) => [Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10))];
+  const [y, m, d] = ymd(endDate);
+  const end = Date.UTC(y, m, d);
+  const serviceDays = Math.round((end - Date.UTC(...ymd(startDate))) / 86400000);
+  // 3개월 전 같은 날. 그 달에 그 날이 없으면 말일(예: 5월 31일 → 2월 28일)
+  const from = Date.UTC(y, m - 3, Math.min(d, new Date(Date.UTC(y, m - 2, 0)).getUTCDate()));
+  const periodDays = Math.round((end - from) / 86400000);
+  const dailyWage = (wages3m + (annualBonus + annualLeavePay) * 3 / 12) / periodDays;
+  const pay = serviceDays < 365 ? 0 : Math.round(dailyWage * 30 * serviceDays / 365);
+  return { serviceDays, periodDays, dailyWage, pay };
+}
+
+// 부가가치세 10%. 'supply'(공급가액 입력): 부가세는 공급가액의 10%에서 원 미만 버림.
+// 'total'(합계 입력): 공급가액 = 합계 × 10/11 올림, 부가세 = 나머지 (공급가액으로 다시 계산해도 같은 부가세가 나온다)
+function vat(mode, amount) {
+  if (mode === 'supply') {
+    const tax = Math.floor(amount / 10);
+    return { supply: amount, tax, total: amount + tax };
+  }
+  const supply = Math.ceil(amount * 10 / 11);
+  return { supply, tax: amount - supply, total: amount };
+}
+
+if (typeof module !== 'undefined') module.exports = {
+  loanSchedule, savingsInterest, interestTax, formatMoneyInput,
+  compoundGrowth, prepaymentFee, rentCapRate, rentConversion, severancePay, vat,
+};
