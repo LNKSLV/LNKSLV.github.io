@@ -66,7 +66,7 @@ node test.js
 
 - [x] 호스팅 선택: GitHub Pages
 - [x] 사이트 이름 확정: 생활 금융 계산기
-- [ ] `contact.html`, `privacy.html`의 `[연락처 이메일 입력]` 채우기
+- [x] 연락처: 이메일 대신 Google 설문지 '생활 금융 계산기 문의'(운영자 구글 드라이브, 이메일 수집 안 함)로 받음. 응답은 설문지의 '응답' 탭에서 확인
 - [x] `privacy.html` 시행일: 2026년 12월 10일
 - [x] `sitemap.xml`, `robots.txt`, canonical 태그 추가 (https://lnkslv.github.io/ 기준)
 - [ ] 위 배포 절차 1~5
