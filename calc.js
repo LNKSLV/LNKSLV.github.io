@@ -114,7 +114,38 @@ function vat(mode, amount) {
   return { supply, tax: amount - supply, total: amount };
 }
 
+// 퍼센트: A의 B%, A가 B의 몇 %인지, A에서 B로 바뀐 증감률(%). 0으로 나누면 Infinity·NaN이 나온다
+function percent(a, b) {
+  return { of: a * b / 100, ratio: a / b * 100, change: (b - a) / a * 100 };
+}
+
+// 평 ↔ ㎡. 1평 = 사방 6자(1자 = 10/33m) = 400/121㎡ ≈ 3.3058㎡. direction: 'to-m2' | 'to-pyeong'
+function areaConvert(direction, value) {
+  return direction === 'to-m2' ? value * 400 / 121 : value * 121 / 400;
+}
+
+// 만 나이(민법 제158조: 생일이 지나야 한 살 더함), 연 나이(기준 연도 - 출생 연도), 세는 나이(연 나이 + 1).
+// 날짜는 'YYYY-MM-DD'. 2월 29일생은 평년에 3월 1일부터 한 살 더한다(2월 28일 < 2월 29일로 비교되므로 따로 처리하지 않음)
+function koreanAge(birth, ref) {
+  const [by, bm, bd] = birth.split('-').map(Number);
+  const [ry, rm, rd] = ref.split('-').map(Number);
+  const yearAge = ry - by;
+  const age = yearAge - (rm < bm || (rm === bm && rd < bd) ? 1 : 0);
+  return { age, yearAge, countingAge: yearAge + 1 };
+}
+
+// 두 날짜 사이 일수(끝 - 시작). 'YYYY-MM-DD'는 UTC로 읽히므로 서머타임 영향이 없다
+function daysBetween(start, end) {
+  return (Date.parse(end) - Date.parse(start)) / 86400000;
+}
+
+// 날짜에 n일 더하기(음수면 빼기). 'YYYY-MM-DD'로 돌려준다
+function addDays(date, n) {
+  return new Date(Date.parse(date) + n * 86400000).toISOString().slice(0, 10);
+}
+
 if (typeof module !== 'undefined') module.exports = {
   loanSchedule, savingsInterest, interestTax, formatMoneyInput,
   compoundGrowth, prepaymentFee, rentCapRate, rentConversion, severancePay, vat,
+  percent, areaConvert, koreanAge, daysBetween, addDays,
 };

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>만 나이 계산기 (연 나이·세는 나이 비교) | 생활 금융 계산기</title>
+<meta name="description" content="생년월일을 넣으면 오늘 기준 만 나이와 연 나이, 세는 나이를 한 번에 계산합니다. 2023년 만 나이 통일 기준과 예외도 정리했습니다.">
+<link rel="canonical" href="https://lnkslv.github.io/age.html">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- 이 파일은 node build.js가 calculators/age.js로 만든다. 직접 고치지 말 것 -->
+<a class="skip" href="#main">본문 바로가기</a>
+<header class="site-header">
+  <a class="logo" href="index.html">생활 금융 계산기</a>
+  <nav aria-label="주요 메뉴">
+    <a href="loan.html">대출 이자</a>
+    <a href="savings.html">예금·적금</a>
+    <a href="index.html#list">전체 계산기</a>
+  </nav>
+</header>
+
+<main id="main">
+  <h1>만 나이 계산기</h1>
+  <p>생년월일을 넣으면 기준일의 만 나이, 연 나이, 세는 나이를 계산합니다. 기준일은 처음에 오늘로 채워지며 다른 날로 바꿀 수 있습니다.</p>
+
+  <form id="calc-form">
+    <div>
+      <label for="birth">생년월일</label>
+      <input id="birth" name="birth" type="date" value="2000-05-10" required>
+    </div>
+    <div>
+      <label for="ref">기준일 (처음에는 오늘)</label>
+      <input id="ref" name="ref" type="date" value="" required>
+    </div>
+    <button type="submit">계산하기</button>
+  </form>
+
+  <section aria-labelledby="result-title">
+    <h2 id="result-title">계산 결과</h2>
+    <dl class="summary" aria-live="polite">
+      <dt>만 나이</dt><dd id="age">-</dd>
+      <dt>연 나이</dt><dd id="yearAge">-</dd>
+      <dt>세는 나이</dt><dd id="countingAge">-</dd>
+    </dl>
+    <p class="note" id="note"></p>
+  </section>
+
+  <h2>나이 계산 방법</h2>
+  
+  <h3>만 나이로 통일</h3>
+  <p>2023년 6월 28일부터 개정 민법과 행정기본법이 시행되어, 법령·계약·공문서에 적힌 나이는 특별한 규정이 없으면 만 나이로 봅니다. 만 나이는 태어난 날을 0세로 시작해 생일이 지날 때마다 한 살씩 더합니다. 올해 생일이 지났다면 '올해 − 출생 연도', 아직 지나지 않았다면 여기서 1을 더 빼면 됩니다.</p>
+  
+  <h3>연 나이를 쓰는 경우</h3>
+  <p>연 나이는 생일과 관계없이 '올해 − 출생 연도'로 계산합니다. 병역 의무나 술·담배를 살 수 있는 나이처럼 같은 해에 태어난 사람을 한꺼번에 다루는 일부 법령은 만 나이 통일 뒤에도 연 나이를 씁니다. 예를 들어 술·담배는 생일과 관계없이 19세가 되는 해의 1월 1일부터 살 수 있습니다.</p>
+  
+  <h3>세는 나이와 보험 나이</h3>
+  <p>세는 나이는 태어나자마자 1살로 치고 해가 바뀔 때마다 한 살씩 더하는 방식으로, 연 나이보다 한 살 많습니다. 일상에서 오래 써 왔지만 법적인 나이로는 쓰지 않습니다. 보험 가입에서는 만 나이에서 6개월 미만은 버리고 6개월 이상은 올려서 계산하는 보험 나이를 따로 쓰므로, 보험료가 바뀌는 날은 보험사에 확인하세요.</p>
+</main>
+
+<footer class="site-footer">
+  <p>계산 결과는 참고용이며, 실제 금액은 금융기관의 계산 방식에 따라 다를 수 있습니다.</p>
+  <nav aria-label="사이트 정보">
+    <a href="about.html">사이트 소개</a>
+    <a href="privacy.html">개인정보처리방침</a>
+    <a href="contact.html">문의</a>
+  </nav>
+</footer>
+
+<script src="calc.js"></script>
+<script src="ui.js"></script>
+<script>
+  const form = document.getElementById('calc-form');
+  const compute = (f) => {
+    if (!f.ref.value) f.ref.value = new Date().toLocaleDateString('sv-SE'); // 이 컴퓨터 날짜로 YYYY-MM-DD
+    if (!f.birth.value || f.birth.value > f.ref.value) {
+      return { age: '-', yearAge: '-', countingAge: '-', note: '생년월일은 기준일과 같거나 앞선 날짜여야 합니다.' };
+    }
+    const r = koreanAge(f.birth.value, f.ref.value);
+    return {
+      age: `만 ${r.age}세`,
+      yearAge: `${r.yearAge}세`,
+      countingAge: `${r.countingAge}세`,
+      note: '만 나이는 생일이 지나야 한 살을 더합니다. 2월 29일생은 평년에는 3월 1일부터 한 살을 더합니다.',
+    };
+  };
+
+  function render() {
+    for (const [id, text] of Object.entries(compute(form.elements))) document.getElementById(id).textContent = text;
+  }
+
+  form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+  render(); // 기본값으로 예시 결과를 먼저 보여 준다
+</script>
+</body>
+</html>

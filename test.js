@@ -3,6 +3,7 @@ const assert = require('assert');
 const {
   loanSchedule, savingsInterest, interestTax, formatMoneyInput,
   compoundGrowth, prepaymentFee, rentCapRate, rentConversion, severancePay, vat,
+  percent, areaConvert, koreanAge, daysBetween, addDays,
 } = require('./calc.js');
 
 // 원리금균등: 100만 원, 연 12%, 12개월 → 1,000,000 × 0.01 ÷ (1 − 1.01^−12) = 88,848.79 → 88,849원
@@ -118,5 +119,32 @@ assert.deepStrictEqual(vat('supply', 1000000), { supply: 1000000, tax: 100000, t
 // 합계 10,000원 → 공급가액 9,091원(9,090.9 올림), 부가세 909원. 공급가액 9,091원으로 다시 계산해도 부가세 909원
 assert.deepStrictEqual(vat('total', 10000), { supply: 9091, tax: 909, total: 10000 });
 assert.deepStrictEqual(vat('supply', 9091), { supply: 9091, tax: 909, total: 10000 });
+
+// 퍼센트: 200의 50% = 100, 200은 50의 400%, 200 → 50은 75% 감소
+assert.deepStrictEqual(percent(200, 50), { of: 100, ratio: 400, change: -75 });
+assert.strictEqual(percent(80, 100).change, 25);
+assert.strictEqual(percent(0, 10).change, Infinity); // 0에서의 증감률은 계산할 수 없음
+
+// 평 ↔ ㎡: 121평 = 400㎡, 전용 84㎡ = 25.41평, 1평 ≈ 3.3058㎡
+assert.strictEqual(areaConvert('to-m2', 121), 400);
+assert.strictEqual(areaConvert('to-pyeong', 84), 25.41);
+assert.strictEqual(Math.round(areaConvert('to-m2', 1) * 10000) / 10000, 3.3058);
+
+// 나이: 2000-05-10생, 2026-12-10 기준 만 26세·연 26세·세는 27세. 생일 전날이면 만 나이 한 살 적음
+assert.deepStrictEqual(koreanAge('2000-05-10', '2026-12-10'), { age: 26, yearAge: 26, countingAge: 27 });
+assert.strictEqual(koreanAge('2000-12-11', '2026-12-10').age, 25);
+assert.strictEqual(koreanAge('2000-12-10', '2026-12-10').age, 26);
+// 2004-02-29생: 평년 2월 28일에는 아직 만 0세, 3월 1일에 만 1세
+assert.strictEqual(koreanAge('2004-02-29', '2005-02-28').age, 0);
+assert.strictEqual(koreanAge('2004-02-29', '2005-03-01').age, 1);
+
+// 날짜: 2026-01-01 → 2026-12-31은 364일, 윤년 2024-02-28 → 03-01은 2일
+assert.strictEqual(daysBetween('2026-01-01', '2026-12-31'), 364);
+assert.strictEqual(daysBetween('2024-02-28', '2024-03-01'), 2);
+assert.strictEqual(daysBetween('2026-12-10', '2026-12-01'), -9);
+// 2026-12-10에서 100일 후는 2027-03-20, 시작일을 1일째로 세면 100일째는 2027-03-19
+assert.strictEqual(addDays('2026-12-10', 100), '2027-03-20');
+assert.strictEqual(addDays('2026-12-10', 99), '2027-03-19');
+assert.strictEqual(addDays('2027-03-01', -1), '2027-02-28');
 
 console.log('모든 테스트 통과');
