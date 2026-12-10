@@ -1,4 +1,5 @@
-// 계산기 페이지 생성기: calculators/*.js 설정으로 페이지를 만들고, 첫 페이지 목록과 sitemap.xml을 다시 쓴다. 실행: node build.js
+// 계산기·체크리스트 페이지 생성기: calculators/*.js 설정으로 페이지를 만들고, 첫 페이지 목록과 sitemap.xml을 다시 쓴다. 실행: node build.js
+// 설정에 kind: 'checklist'가 있으면 체크리스트 페이지, 없으면 계산기 페이지를 만든다
 const fs = require('fs');
 const calc = require('./calc.js');
 const ui = require('./ui.js');
@@ -30,7 +31,7 @@ Object.assign(global, calc, ui);
 const slugs = new Set(handmade.map((p) => p.slug).concat(infoPages.map((p) => p.slug), 'index'));
 for (const s of specs) {
   const fail = (msg) => { throw new Error(`calculators/${s.file}: ${msg}`); };
-  for (const key of ['slug', 'category', 'name', 'title', 'description', 'intro', 'summary', 'fields', 'results', 'compute', 'article', 'updated']) {
+  for (const key of ['slug', 'category', 'name', 'title', 'description', 'intro', 'summary', 'article', 'updated']) {
     if (s[key] === undefined) fail(`${key}가 없습니다`);
   }
   if (!/^[a-z0-9-]+$/.test(s.slug)) fail('slug는 영문 소문자, 숫자, -만 씁니다');
@@ -38,6 +39,14 @@ for (const s of specs) {
   slugs.add(s.slug);
   if (!CATEGORIES.includes(s.category)) fail(`category는 ${CATEGORIES.join(', ')} 중 하나입니다`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s.updated)) fail('updated는 YYYY-MM-DD입니다');
+  if (s.kind === 'checklist') {
+    const ok = Array.isArray(s.sections) && s.sections.length > 0 && s.sections.every((sec) =>
+      sec.heading && Array.isArray(sec.items) && sec.items.length > 0 && sec.items.every((it) => Array.isArray(it) && it[0]));
+    if (!ok) fail('sections는 [{ heading, items: [[할 일, 설명], ...] }, ...] 형식입니다');
+    continue;
+  }
+  if (s.kind !== undefined) fail("kind는 비우거나 'checklist'입니다");
+  for (const key of ['fields', 'results', 'compute']) if (s[key] === undefined) fail(`${key}가 없습니다`);
   const form = Object.fromEntries(s.fields.map((f) => [f.id, { value: f.value }]));
   const out = s.compute(form);
   const ids = s.results.map(([id]) => id);
@@ -62,7 +71,67 @@ function field(f) {
   return `    <div>\n      <label for="${f.id}">${f.label}</label>\n      <input id="${f.id}" name="${f.id}" ${attrs} value="${esc(f.value)}" required>\n    </div>`;
 }
 
+function calculatorBody(s) {
+  return `  <form id="calc-form">
+${s.fields.map(field).join('\n')}
+    <button type="submit">계산하기</button>
+  </form>
+
+  <section aria-labelledby="result-title">
+    <h2 id="result-title">계산 결과</h2>
+    <dl class="summary" aria-live="polite">
+${s.results.map(([id, label]) => `      <dt>${label}</dt><dd id="${id}">-</dd>`).join('\n')}
+    </dl>
+    <p class="note" id="note">${s.note || ''}</p>
+  </section>`;
+}
+
+const calculatorScript = (s) => `<script src="calc.js"></script>
+<script src="ui.js"></script>
+<script>
+  const form = document.getElementById('calc-form');
+  const compute = ${s.compute.toString()};
+
+  function render() {
+    for (const [id, text] of Object.entries(compute(form.elements))) document.getElementById(id).textContent = text;
+  }
+
+  form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+  render(); // 기본값으로 예시 결과를 먼저 보여 준다
+</script>`;
+
+function checklistBody(s) {
+  let n = 0;
+  const groups = s.sections.map((sec) => {
+    const items = sec.items.map(([task, detail]) => {
+      n++;
+      return `    <li>\n      <input type="checkbox" id="c${n}">\n      <label for="c${n}">${task}</label>${detail ? `\n      <p>${detail}</p>` : ''}\n    </li>`;
+    });
+    return `  <h2>${sec.heading}</h2>\n  <ul class="checklist">\n${items.join('\n')}\n  </ul>`;
+  });
+  return `  <p class="note" id="progress" aria-live="polite"></p>\n\n${groups.join('\n\n')}\n\n  <p><button type="button" id="reset">체크 모두 지우기</button></p>`;
+}
+
+// 체크 상태는 이 브라우저(localStorage)에만 저장한다.
+// shortcut: 체크 id를 항목 순서로 매기므로 항목 순서를 바꾸면 저장된 체크가 어긋남, 자주 고치게 되면 항목마다 고정 id를 두기
+const checklistScript = (s) => `<script>
+  const key = 'checklist:${s.slug}';
+  const boxes = [...document.querySelectorAll('.checklist input')];
+  const progress = document.getElementById('progress');
+  const show = () => { progress.textContent = '전체 ' + boxes.length + '개 중 ' + boxes.filter((b) => b.checked).length + '개를 확인했습니다. 체크는 이 브라우저에만 저장됩니다.'; };
+  const save = () => {
+    try { localStorage.setItem(key, JSON.stringify(boxes.filter((b) => b.checked).map((b) => b.id))); } catch (e) { /* 저장이 막힌 브라우저에서도 체크는 된다 */ }
+    show();
+  };
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(key)) || []; } catch (e) { /* 저장된 값이 없거나 깨졌으면 빈 상태로 시작 */ }
+  boxes.forEach((b) => { b.checked = saved.includes(b.id); b.addEventListener('change', save); });
+  document.getElementById('reset').addEventListener('click', () => { boxes.forEach((b) => { b.checked = false; }); save(); });
+  show();
+</script>`;
+
 function page(s) {
+  const checklist = s.kind === 'checklist';
   return `<!doctype html>
 <html lang="ko">
 <head>
@@ -89,24 +158,13 @@ function page(s) {
   <h1>${s.name}</h1>
   <p>${s.intro}</p>
 
-  <form id="calc-form">
-${s.fields.map(field).join('\n')}
-    <button type="submit">계산하기</button>
-  </form>
-
-  <section aria-labelledby="result-title">
-    <h2 id="result-title">계산 결과</h2>
-    <dl class="summary" aria-live="polite">
-${s.results.map(([id, label]) => `      <dt>${label}</dt><dd id="${id}">-</dd>`).join('\n')}
-    </dl>
-    <p class="note" id="note">${s.note || ''}</p>
-  </section>
+${checklist ? checklistBody(s) : calculatorBody(s)}
 
 ${s.article.trim().split('\n').map((line) => '  ' + line.trim()).join('\n')}
 </main>
 
 <footer class="site-footer">
-  <p>계산 결과는 참고용이며, 실제 금액은 금융기관의 계산 방식에 따라 다를 수 있습니다.</p>
+  <p>${checklist ? '체크리스트와 안내는 참고용이며, 실제 기준과 기한은 관련 기관에서 꼭 확인하세요.' : '계산 결과는 참고용이며, 실제 금액은 금융기관의 계산 방식에 따라 다를 수 있습니다.'}</p>
   <nav aria-label="사이트 정보">
     <a href="about.html">사이트 소개</a>
     <a href="privacy.html">개인정보처리방침</a>
@@ -114,19 +172,7 @@ ${s.article.trim().split('\n').map((line) => '  ' + line.trim()).join('\n')}
   </nav>
 </footer>
 
-<script src="calc.js"></script>
-<script src="ui.js"></script>
-<script>
-  const form = document.getElementById('calc-form');
-  const compute = ${s.compute.toString()};
-
-  function render() {
-    for (const [id, text] of Object.entries(compute(form.elements))) document.getElementById(id).textContent = text;
-  }
-
-  form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
-  render(); // 기본값으로 예시 결과를 먼저 보여 준다
-</script>
+${checklist ? checklistScript(s) : calculatorScript(s)}
 </body>
 </html>
 `;
@@ -159,4 +205,4 @@ ${urls.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${u.updated}</lastmod></ur
 </urlset>
 `);
 
-console.log(`계산기 ${specs.length}개 페이지 생성, 목록 ${all.length}개, 사이트맵 ${urls.length}개 주소`);
+console.log(`페이지 ${specs.length}개 생성, 목록 ${all.length}개, 사이트맵 ${urls.length}개 주소`);
