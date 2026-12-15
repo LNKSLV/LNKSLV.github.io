@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>온도 변환 계산기 (섭씨·화씨·켈빈) | 생활 금융 계산기</title>
+<meta name="description" content="섭씨(℃), 화씨(℉), 켈빈(K) 가운데 하나를 넣으면 나머지 둘로 바꿔 줍니다. 변환 공식과 기준 온도도 함께 정리했습니다.">
+<link rel="canonical" href="https://lnkslv.github.io/temperature.html">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- 이 파일은 node build.js가 calculators/temperature.js로 만든다. 직접 고치지 말 것 -->
+<a class="skip" href="#main">본문 바로가기</a>
+<header class="site-header">
+  <a class="logo" href="index.html">생활 금융 계산기</a>
+  <nav aria-label="주요 메뉴">
+    <a href="loan.html">대출 이자</a>
+    <a href="savings.html">예금·적금</a>
+    <a href="index.html#list">전체 계산기</a>
+  </nav>
+</header>
+
+<main id="main">
+  <h1>온도 변환 계산기</h1>
+  <p>섭씨, 화씨, 켈빈 중 하나를 입력하면 나머지 두 단위로 바꿉니다. 해외 날씨, 오븐 온도, 체온계 표기를 확인할 때 쓰세요.</p>
+
+  <form id="calc-form">
+    <fieldset>
+      <legend>입력 단위</legend>
+      <label><input type="radio" name="unit" value="c" checked> 섭씨(℃)</label>
+      <label><input type="radio" name="unit" value="f"> 화씨(℉)</label>
+      <label><input type="radio" name="unit" value="k"> 켈빈(K)</label>
+    </fieldset>
+    <div>
+      <label for="val">온도 (입력한 단위 기준)</label>
+      <input id="val" name="val" type="number" step="any" value="25" required>
+    </div>
+    <button type="submit">계산하기</button>
+  </form>
+
+  <section aria-labelledby="result-title">
+    <h2 id="result-title">계산 결과</h2>
+    <dl class="summary" aria-live="polite">
+      <dt>섭씨 (℃)</dt><dd id="c">-</dd>
+      <dt>화씨 (℉)</dt><dd id="f">-</dd>
+      <dt>켈빈 (K)</dt><dd id="k">-</dd>
+    </dl>
+    <p class="note" id="note">소수 둘째 자리까지 보여 줍니다. 켈빈은 절대영도(0K = -273.15℃)보다 낮을 수 없지만 이 계산기는 입력값을 그대로 계산합니다.</p>
+  </section>
+
+  <h2>온도 변환 방법</h2>
+  
+  <h3>섭씨와 화씨 바꾸기</h3>
+  <p>섭씨를 화씨로 바꿀 때는 9/5(1.8)를 곱하고 32를 더합니다. 25℃는 25 × 1.8 + 32 = 77℉입니다. 반대로 화씨에서 섭씨로 갈 때는 32를 빼고 5/9를 곱합니다. 체온계에 100℉가 찍혔다면 (100 − 32) × 5 ÷ 9 ≈ 37.78℃입니다.</p>
+  
+  <h3>켈빈은 섭씨에 273.15를 더한 값</h3>
+  <p>켈빈은 과학에서 쓰는 절대온도로, 섭씨에 273.15를 더하면 됩니다. 25℃는 298.15K이고, 더 내려갈 수 없는 절대영도는 0K, 곧 -273.15℃입니다. 눈금 간격은 섭씨와 같아서 온도가 1℃ 오르면 1K도 오릅니다.</p>
+  
+  <h3>외워 두면 편한 기준 온도</h3>
+  <p>물이 어는 온도는 0℃(32℉), 끓는 온도는 100℃(212℉)입니다(표준 대기압 기준). 섭씨와 화씨가 같은 값이 되는 온도는 -40도입니다. 어림할 때는 화씨에서 30을 빼고 2로 나누면 섭씨에 가깝지만, 정확한 값이 필요하면 위 공식이나 이 계산기를 쓰세요.</p>
+  
+  <h3>사용할 때 주의할 점</h3>
+  <p>오븐이나 에어프라이어 설명서에 화씨만 적혀 있을 때 변환값을 어림으로 맞추면 음식이 타거나 덜 익을 수 있으니 제품 안내를 우선하세요. 이 계산기는 단위만 바꿔 줄 뿐 체온 등 건강 상태를 판단해 주지 않습니다.</p>
+</main>
+
+<footer class="site-footer">
+  <p>계산 결과는 참고용이며, 실제 금액은 금융기관의 계산 방식에 따라 다를 수 있습니다.</p>
+  <nav aria-label="사이트 정보">
+    <a href="about.html">사이트 소개</a>
+    <a href="privacy.html">개인정보처리방침</a>
+    <a href="contact.html">문의</a>
+  </nav>
+</footer>
+
+<script src="calc.js"></script>
+<script src="ui.js"></script>
+<script>
+  const form = document.getElementById('calc-form');
+  const compute = (f) => {
+    const r = temperatureConvert(f.unit.value, Number(f.val.value));
+    return { c: num(r.c) + '℃', f: num(r.f) + '℉', k: num(r.k) + 'K' };
+  };
+
+  function render() {
+    for (const [id, text] of Object.entries(compute(form.elements))) document.getElementById(id).textContent = text;
+  }
+
+  form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+  render(); // 기본값으로 예시 결과를 먼저 보여 준다
+</script>
+</body>
+</html>

@@ -144,8 +144,14 @@ function addDays(date, n) {
   return new Date(Date.parse(date) + n * 86400000).toISOString().slice(0, 10);
 }
 
+// 온도 변환. unit: 'c'(섭씨) | 'f'(화씨) | 'k'(켈빈). 섭씨를 거쳐 계산: F = C × 9/5 + 32, K = C + 273.15
+function temperatureConvert(unit, value) {
+  const c = unit === 'f' ? (value - 32) * 5 / 9 : unit === 'k' ? value - 273.15 : value;
+  return { c, f: c * 9 / 5 + 32, k: c + 273.15 };
+}
+
 if (typeof module !== 'undefined') module.exports = {
   loanSchedule, savingsInterest, interestTax, formatMoneyInput,
   compoundGrowth, prepaymentFee, rentCapRate, rentConversion, severancePay, vat,
-  percent, areaConvert, koreanAge, daysBetween, addDays,
+  percent, areaConvert, koreanAge, daysBetween, addDays, temperatureConvert,
 };

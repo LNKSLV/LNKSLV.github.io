@@ -3,7 +3,7 @@ const assert = require('assert');
 const {
   loanSchedule, savingsInterest, interestTax, formatMoneyInput,
   compoundGrowth, prepaymentFee, rentCapRate, rentConversion, severancePay, vat,
-  percent, areaConvert, koreanAge, daysBetween, addDays,
+  percent, areaConvert, koreanAge, daysBetween, addDays, temperatureConvert,
 } = require('./calc.js');
 
 // 원리금균등: 100만 원, 연 12%, 12개월 → 1,000,000 × 0.01 ÷ (1 − 1.01^−12) = 88,848.79 → 88,849원
@@ -146,5 +146,12 @@ assert.strictEqual(daysBetween('2026-12-10', '2026-12-01'), -9);
 assert.strictEqual(addDays('2026-12-10', 100), '2027-03-20');
 assert.strictEqual(addDays('2026-12-10', 99), '2027-03-19');
 assert.strictEqual(addDays('2027-03-01', -1), '2027-02-28');
+
+// 온도: 25℃ = 77℉ = 298.15K, 100℉ ≈ 37.78℃, 두 눈금이 만나는 -40, 절대영도 0K = -273.15℃
+assert.strictEqual(temperatureConvert('c', 25).f, 77);
+assert.strictEqual(Math.round(temperatureConvert('c', 25).k * 100) / 100, 298.15);
+assert.strictEqual(Math.round(temperatureConvert('f', 100).c * 100) / 100, 37.78);
+assert.strictEqual(temperatureConvert('f', -40).c, -40);
+assert.strictEqual(Math.round(temperatureConvert('k', 0).c * 100) / 100, -273.15);
 
 console.log('모든 테스트 통과');
