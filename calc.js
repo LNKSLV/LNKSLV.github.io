@@ -163,8 +163,60 @@ function dsrLimit(annualIncome, existingAnnualDebt, dsrLimitPct, annualRatePct, 
   return { maxLoan, maxMonthly: Math.round(availMonthly), maxAnnualDebt: Math.round(maxAnnualDebt), currentDsr };
 }
 
+// 2026년 4대보험·근로소득세 추정 기반 월 예상 실수령액 (원 단위, 10원 미만 절사).
+// 요율(2026년 근로자 부담): 국민연금 4.75%, 건강보험 3.595%, 장기요양보험(건강보험료×13.14%), 고용보험 0.9%.
+function salaryTakeHome(annualSalary, nonTaxableMonthly = 200000, dependents = 1) {
+  const floor10 = (x) => Math.floor(x / 10) * 10;
+  const grossAnnual = Number.isFinite(annualSalary) ? Math.max(0, annualSalary) : 0;
+  const monthlyGross = grossAnnual / 12;
+  const nonTax = Number.isFinite(nonTaxableMonthly) ? Math.max(0, Math.min(monthlyGross, nonTaxableMonthly)) : 0;
+  const deps = Number.isFinite(dependents) ? Math.max(1, Math.floor(dependents)) : 1;
+  const taxableMonthly = Math.max(0, monthlyGross - nonTax);
+
+  const pension = floor10(taxableMonthly * 0.0475);
+  const health = floor10(taxableMonthly * 0.03595);
+  const care = floor10(health * 0.1314);
+  const emp = floor10(taxableMonthly * 0.009);
+
+  const x = taxableMonthly * 12;
+  const earnedDed = x <= 5000000 ? x * 0.7
+    : x <= 15000000 ? 3500000 + (x - 5000000) * 0.4
+    : x <= 45000000 ? 7500000 + (x - 15000000) * 0.15
+    : x <= 100000000 ? 12000000 + (x - 45000000) * 0.05
+    : 14750000 + (x - 100000000) * 0.02;
+
+  const base = Math.max(0, x - earnedDed - 1500000 * deps - pension * 12);
+  const calcTax = base <= 14000000 ? base * 0.06
+    : base <= 50000000 ? base * 0.15 - 1260000
+    : base <= 88000000 ? base * 0.24 - 5760000
+    : base <= 150000000 ? base * 0.35 - 15440000
+    : base <= 300000000 ? base * 0.38 - 19940000
+    : base <= 500000000 ? base * 0.40 - 25940000
+    : base <= 1000000000 ? base * 0.42 - 35940000
+    : base * 0.45 - 65940000;
+
+  const rawCred = calcTax <= 1300000 ? calcTax * 0.55 : 715000 + (calcTax - 1300000) * 0.30;
+  const credCap = x <= 33000000 ? 740000 : x <= 70000000 ? 660000 : 500000;
+  const annualTax = Math.max(0, calcTax - Math.min(rawCred, credCap) - 130000);
+  const incomeTax = floor10(annualTax / 12);
+  const localTax = floor10(incomeTax * 0.1);
+
+  const totalDeduct = pension + health + care + emp + incomeTax + localTax;
+  return {
+    monthlyGross: Math.round(monthlyGross),
+    netMonthly: Math.round(monthlyGross) - totalDeduct,
+    totalDeduct,
+    pension,
+    health,
+    care,
+    emp,
+    incomeTax,
+    localTax,
+  };
+}
+
 if (typeof module !== 'undefined') module.exports = {
   loanSchedule, savingsInterest, interestTax, formatMoneyInput,
   compoundGrowth, prepaymentFee, rentCapRate, rentConversion, severancePay, vat,
-  percent, areaConvert, koreanAge, daysBetween, addDays, temperatureConvert, dsrLimit,
+  percent, areaConvert, koreanAge, daysBetween, addDays, temperatureConvert, dsrLimit, salaryTakeHome,
 };

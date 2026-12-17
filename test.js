@@ -3,7 +3,7 @@ const assert = require('assert');
 const {
   loanSchedule, savingsInterest, interestTax, formatMoneyInput,
   compoundGrowth, prepaymentFee, rentCapRate, rentConversion, severancePay, vat,
-  percent, areaConvert, koreanAge, daysBetween, addDays, temperatureConvert, dsrLimit,
+  percent, areaConvert, koreanAge, daysBetween, addDays, temperatureConvert, dsrLimit, salaryTakeHome,
 } = require('./calc.js');
 
 // 원리금균등: 100만 원, 연 12%, 12개월 → 1,000,000 × 0.01 ÷ (1 − 1.01^−12) = 88,848.79 → 88,849원
@@ -168,5 +168,21 @@ dr = dsrLimit(50000000, 25000000, 40, 4.5, 360);
 assert.strictEqual(dr.maxLoan, 0);
 assert.strictEqual(dr.maxMonthly, 0);
 assert.strictEqual(dr.currentDsr, 50);
+
+// 2026년 연봉 실수령액: 연봉 6,000만 원, 비과세 월 20만 원 → 월 과세 480만 원
+// 국민연금 480만×4.75%=228,000 / 건보 480만×3.595%=172,560 / 장기요양 floor10(172560×0.1314)=22,670 / 고용 480만×0.9%=43,200
+let sal = salaryTakeHome(60000000, 200000, 1);
+assert.strictEqual(sal.monthlyGross, 5000000);
+assert.strictEqual(sal.pension, 228000);
+assert.strictEqual(sal.health, 172560);
+assert.strictEqual(sal.care, 22670);
+assert.strictEqual(sal.emp, 43200);
+assert.strictEqual(sal.netMonthly + sal.totalDeduct, sal.monthlyGross);
+assert.ok(sal.netMonthly > 4000000 && sal.netMonthly < 4500000);
+// 경계값: 연봉 0원이면 공제 0, 실수령 0 / 비과세 초과·NaN 부양가족 방어
+assert.strictEqual(salaryTakeHome(0, 200000, 1).netMonthly, 0);
+assert.strictEqual(salaryTakeHome(0, 200000, 1).totalDeduct, 0);
+assert.strictEqual(salaryTakeHome(36000000, 5000000, 1).totalDeduct, 0);
+assert.ok(Number.isFinite(salaryTakeHome(50000000, 200000, NaN).netMonthly));
 
 console.log('모든 테스트 통과');
