@@ -150,8 +150,21 @@ function temperatureConvert(unit, value) {
   return { c, f: c * 9 / 5 + 32, k: c + 273.15 };
 }
 
+// DSR(총부채원리금상환비율) 기준 추가 대출 가능 한도 (원리금균등 기준, 원 단위 반올림).
+// 추가 가능 월 원리금 = (연소득 × DSR 한도% − 기존 대출 연 원리금 상환액) ÷ 12
+function dsrLimit(annualIncome, existingAnnualDebt, dsrLimitPct, annualRatePct, months) {
+  const maxAnnualDebt = annualIncome * (dsrLimitPct / 100);
+  const availAnnual = Math.max(0, maxAnnualDebt - existingAnnualDebt);
+  const availMonthly = availAnnual / 12;
+  const r = annualRatePct / 100 / 12;
+  const maxLoan = availMonthly <= 0 || months <= 0 ? 0
+    : Math.round(r === 0 ? availMonthly * months : availMonthly * (1 - Math.pow(1 + r, -months)) / r);
+  const currentDsr = annualIncome > 0 ? existingAnnualDebt / annualIncome * 100 : Infinity;
+  return { maxLoan, maxMonthly: Math.round(availMonthly), maxAnnualDebt: Math.round(maxAnnualDebt), currentDsr };
+}
+
 if (typeof module !== 'undefined') module.exports = {
   loanSchedule, savingsInterest, interestTax, formatMoneyInput,
   compoundGrowth, prepaymentFee, rentCapRate, rentConversion, severancePay, vat,
-  percent, areaConvert, koreanAge, daysBetween, addDays, temperatureConvert,
+  percent, areaConvert, koreanAge, daysBetween, addDays, temperatureConvert, dsrLimit,
 };

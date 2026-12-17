@@ -59,6 +59,62 @@ for (const s of specs) {
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
+const all = handmade.concat(specs);
+const bySlug = Object.fromEntries(all.map((p) => [p.slug, p]));
+
+function relatedItems(s) {
+  const picks = [];
+  for (const slug of (s.related || [])) {
+    if (slug !== s.slug && bySlug[slug] && !picks.includes(bySlug[slug])) picks.push(bySlug[slug]);
+  }
+  for (const p of all) {
+    if (picks.length >= 4) break;
+    if (p.slug !== s.slug && p.category === s.category && !picks.includes(p)) picks.push(p);
+  }
+  for (const p of all) {
+    if (picks.length >= 4) break;
+    if (p.slug !== s.slug && !picks.includes(p)) picks.push(p);
+  }
+  return picks.slice(0, 4);
+}
+
+function relatedSection(s) {
+  const items = relatedItems(s);
+  if (!items.length) return '';
+  return `\n  <section aria-labelledby="related-title">\n    <h2 id="related-title">함께 보면 좋은 계산기</h2>\n    <ul class="cards">\n${items.map((p) => `      <li>\n        <h4><a href="${p.slug}.html">${p.name}</a></h4>\n        <p>${p.summary}</p>\n      </li>`).join('\n')}\n    </ul>\n  </section>`;
+}
+
+function faqSection(s) {
+  if (!Array.isArray(s.faq) || !s.faq.length) return '';
+  return `\n  <section aria-labelledby="faq-title">\n    <h2 id="faq-title">자주 묻는 질문</h2>\n${s.faq.map((item) => `    <h3>${esc(item.q)}</h3>\n    <p>${esc(item.a)}</p>`).join('\n')}\n  </section>`;
+}
+
+function jsonLd(s) {
+  const app = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: s.name,
+    description: s.description,
+    url: `${SITE}${s.slug}.html`,
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'Any',
+    inLanguage: 'ko',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
+  };
+  const data = Array.isArray(s.faq) && s.faq.length
+    ? [app, {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: s.faq.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: { '@type': 'Answer', text: item.a },
+        })),
+      }]
+    : app;
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+}
+
 function field(f) {
   if (f.type === 'radio') {
     const options = f.options.map(([value, label]) =>
@@ -140,6 +196,15 @@ function page(s) {
 <title>${s.title} | 생활 금융 계산기</title>
 <meta name="description" content="${esc(s.description)}">
 <link rel="canonical" href="${SITE}${s.slug}.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="생활 금융 계산기">
+<meta property="og:title" content="${esc(s.title)} | 생활 금융 계산기">
+<meta property="og:description" content="${esc(s.description)}">
+<meta property="og:url" content="${SITE}${s.slug}.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${esc(s.title)} | 생활 금융 계산기">
+<meta name="twitter:description" content="${esc(s.description)}">
+${jsonLd(s)}
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -160,7 +225,7 @@ function page(s) {
 
 ${checklist ? checklistBody(s) : calculatorBody(s)}
 
-${s.article.trim().split('\n').map((line) => '  ' + line.trim()).join('\n')}
+${s.article.trim().split('\n').map((line) => '  ' + line.trim()).join('\n')}${faqSection(s)}${relatedSection(s)}
 </main>
 
 <footer class="site-footer">
@@ -181,7 +246,6 @@ ${checklist ? checklistScript(s) : calculatorScript(s)}
 for (const s of specs) fs.writeFileSync(`${s.slug}.html`, page(s));
 
 // 첫 페이지 계산기 목록: 분야별로 손으로 만든 것 다음에 생성한 것
-const all = handmade.concat(specs);
 const list = CATEGORIES.filter((c) => all.some((p) => p.category === c)).map((c) => {
   const cards = all.filter((p) => p.category === c).map((p) =>
     `    <li>\n      <h4><a href="${p.slug}.html">${p.name}</a></h4>\n      <p>${p.summary}</p>\n    </li>`);

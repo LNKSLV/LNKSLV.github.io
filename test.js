@@ -3,7 +3,7 @@ const assert = require('assert');
 const {
   loanSchedule, savingsInterest, interestTax, formatMoneyInput,
   compoundGrowth, prepaymentFee, rentCapRate, rentConversion, severancePay, vat,
-  percent, areaConvert, koreanAge, daysBetween, addDays, temperatureConvert,
+  percent, areaConvert, koreanAge, daysBetween, addDays, temperatureConvert, dsrLimit,
 } = require('./calc.js');
 
 // 원리금균등: 100만 원, 연 12%, 12개월 → 1,000,000 × 0.01 ÷ (1 − 1.01^−12) = 88,848.79 → 88,849원
@@ -153,5 +153,20 @@ assert.strictEqual(Math.round(temperatureConvert('c', 25).k * 100) / 100, 298.15
 assert.strictEqual(Math.round(temperatureConvert('f', 100).c * 100) / 100, 37.78);
 assert.strictEqual(temperatureConvert('f', -40).c, -40);
 assert.strictEqual(Math.round(temperatureConvert('k', 0).c * 100) / 100, -273.15);
+
+// DSR 한도: 연소득 6,000만 원, 기존 부채 0, DSR 40%, 금리 0%, 120개월 → 연 2,400만 / 월 200만 / 최대 2.4억 원
+let dr = dsrLimit(60000000, 0, 40, 0, 120);
+assert.strictEqual(dr.maxAnnualDebt, 24000000);
+assert.strictEqual(dr.maxMonthly, 2000000);
+assert.strictEqual(dr.maxLoan, 240000000);
+assert.strictEqual(dr.currentDsr, 0);
+// 원리금균등 상환액 역산 검산: 월 200만 원, 연 5%, 360개월 기준 첫 달 납입액이 200만 원 ±5원 이내
+dr = dsrLimit(60000000, 0, 40, 5, 360);
+assert.ok(Math.abs(loanSchedule(dr.maxLoan, 5, 360, 'equal-payment').rows[0].payment - 2000000) <= 5);
+// 경계값: 기존 연 상환액이 이미 한도(40%)를 초과(50%)한 경우 추가 한도는 0원
+dr = dsrLimit(50000000, 25000000, 40, 4.5, 360);
+assert.strictEqual(dr.maxLoan, 0);
+assert.strictEqual(dr.maxMonthly, 0);
+assert.strictEqual(dr.currentDsr, 50);
 
 console.log('모든 테스트 통과');
